@@ -82,8 +82,8 @@ head, foot = html[:html.index('<div class="wrap breadcrumbs">')], html[html.inde
 head = re.sub(r'<title>.*?</title>', f'<title>{TITLE} — TE POWER</title>', head)
 photo = '../content/images/dft.png'
 tables = []
-for g in GROUPS:
-    tables.append(f"""  <h2 class="series-models__title">{g['title']}</h2>
+for i, g in enumerate(GROUPS):
+    tables.append(f"""  <h2 class="series-models__title{' series-models__title--next' if i else ''}">{g['title']}</h2>
   <div class="table-scroll">
   <table class="series-models__table">
   <thead><tr>{HEADS}</tr></thead>
