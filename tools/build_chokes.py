@@ -136,7 +136,7 @@ body = f'''<div class="wrap breadcrumbs"><a href="../produktsiya.html" class="br
   <div class="series-models__notes">
     <p>{CODE}</p>
     <p>Параметры в таблицах — по каталогу, для корпусного исполнения (ДФТК, ДФТПК). Параметры бескорпусных ДФТ и ДФТП — по запросу.</p>
-    <p>* Без учёта длины выводов. Индуктивность — одной обмотки, не менее.</p>
+    <p>* Без учёта длины выводов.</p>
     <p>Подбор исполнения под требуемые ток и индуктивность — по запросу: <a href="mailto:russia@te-power.ru" class="text-link">russia@te-power.ru</a>.</p>
   </div>
 </section>
