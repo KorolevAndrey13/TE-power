@@ -75,6 +75,14 @@ def doc_versioned(page):
         return f'href="{m.group(1)}{m.group(2)}' + (f'?v={v}"' if v else '"')
     return re.sub(r'href="((?:\.\./)?)((?:content/docs/|assets/)[^"?#]+\.pdf|content/docs/[^"?#]+)(?:\?v=[0-9a-f]*)?"', sub, page)
 
+# Подпись автора сайта в подвале: под адресом, прижата вправо.
+CREDIT = '<div class="footer__credit">Created by Andrei Korolev</div>'
+def credited(page):
+    if 'footer__credit' in page:
+        return page
+    return re.sub(r'<div>(394036, .*?)</div>(?=\s*</div></footer>)',
+                  lambda m: f'<div class="footer__contact"><div>{m.group(1)}</div>{CREDIT}</div>', page)
+
 pages = sorted(f.replace(os.sep, '/') for f in glob.glob('*.html', root_dir=ROOT) + glob.glob('serii/*.html', root_dir=ROOT)
                + glob.glob('novosti/*.html', root_dir=ROOT) if f != '404.html')  # 404 собирает build_404.py
 sitemap = []
@@ -112,7 +120,7 @@ for rel in pages:
         tags.insert(0, '<meta name="robots" content="noindex">')
     block = '<!-- meta -->\n' + '\n'.join(tags) + '\n<!-- /meta -->'
     page = versioned(re.sub(r'(<title>.*?</title>)', lambda m: m.group(1) + '\n' + block, page, count=1, flags=re.S))
-    io.open(path, 'w', encoding='utf-8', newline='').write(page.replace('\n', nl))
+    io.open(path, 'w', encoding='utf-8', newline='').write(credited(page).replace('\n', nl))
     if rel not in NOINDEX:
         # дата последнего коммита страницы; если страница только что изменена и ещё не сохранена в git — сегодня
         changed = subprocess.run(['git', 'status', '--porcelain', '--', rel], cwd=ROOT, capture_output=True, text=True).stdout.strip()

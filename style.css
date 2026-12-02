@@ -571,6 +571,7 @@ span.series-models__model{color:var(--graphite);}
   .header__call-btn{padding:11px; border-radius:50%;}
 }
 .footer__row{display:flex; justify-content:space-between; font-size:12px; flex-wrap:wrap; gap:8px;}
+.footer__contact{display:flex; flex-direction:column; align-items:flex-end; gap:8px; margin-left:auto; text-align:right;}
 .footer a:hover{color:var(--accent);}
 .footer__legal{display:flex; flex-direction:column; gap:8px;}
 .footer__docs{display:flex; flex-wrap:wrap; gap:6px 20px;}
