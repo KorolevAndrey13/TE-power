@@ -182,10 +182,27 @@ if ($p === 'news-edit') {
 }
 
 // ---------- документы серий ----------
+/** Другой PDF этой серии с точно таким же содержимым (или null). $except — файл, с которым не сравниваем. */
+function same_doc_in_series(string $slug, string $pdf, string $except = ''): ?string {
+    $hash = md5($pdf);
+    foreach (store()->files('content/docs') as $f) {
+        if ($f === $except || strpos($f, "content/docs/$slug/") !== 0 || !preg_match('~\.pdf$~i', $f)) { continue; }
+        $body = store()->read($f);
+        if ($body !== null && md5($body) === $hash) { return $f; }
+    }
+    return null;
+}
 if ($p === 'docs') {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         check_csrf();
         try {
+            if (isset($_POST['delete_doc'])) {
+                $target = (string)$_POST['delete_doc'];
+                if (!in_array($target, store()->files('content/docs'), true) || !preg_match('~\.pdf$~i', $target)) { throw new RuntimeException('Документ не найден.'); }
+                store()->commit('Документы: удалён ' . basename($target), [$target => null], user()['name']);
+                flash('Документ ' . basename($target) . ' удалён. Сайт обновится через 1–3 минуты.');
+                redirect('./?p=docs');
+            }
             $f = uploaded('pdf');
             if (!$f) { throw new RuntimeException('Выберите PDF-файл.'); }
             $pdf = read_pdf($f);
@@ -193,8 +210,12 @@ if ($p === 'docs') {
             if (isset($_POST['replace'])) {
                 $target = (string)$_POST['replace'];
                 if (!in_array($target, store()->files('content/docs'), true) || !preg_match('~\.pdf$~i', $target)) { throw new RuntimeException('Документ не найден.'); }
+                $old = store()->read($target);
+                if ($old !== null && md5($old) === md5($pdf)) { throw new RuntimeException('Этот файл ничем не отличается от уже размещённого — замена не нужна.'); }
+                $twin = same_doc_in_series(explode('/', $target)[2] ?? '', $pdf, $target);
                 store()->commit('Документы: обновлён ' . basename($target), [$target => $pdf], user()['name']);
                 flash('Документ ' . basename($target) . ' заменён. Сайт обновится через 1–3 минуты.');
+                if ($twin) { flash('Внимание: точно такой же файл уже есть в этой серии — ' . basename($twin) . '. Если это лишняя копия, удалите её ниже.', 'err'); }
             } else {
                 $s = (string)($_POST['series'] ?? '');
                 $type = (string)($_POST['type'] ?? '');
@@ -204,8 +225,10 @@ if ($p === 'docs') {
                 if (!preg_match('/^[\p{L}0-9.,_+-]{1,60}$/u', $name)) { throw new RuntimeException('Название — буквы, цифры, точка, дефис (например, TESD10).'); }
                 $target = "content/docs/$s/$type-$name.pdf";
                 $exists = in_array($target, store()->files('content/docs'), true);
+                $twin = same_doc_in_series($s, $pdf, $target);
                 store()->commit(($exists ? 'Документы: обновлён ' : 'Документы: добавлен ') . basename($target), [$target => $pdf], user()['name']);
                 flash(($exists ? 'Документ заменён: ' : 'Документ добавлен: ') . basename($target) . '. Сайт обновится через 1–3 минуты.');
+                if ($twin) { flash('Внимание: точно такой же файл уже есть в этой серии — ' . basename($twin) . '. Если это лишняя копия, удалите её ниже; чтобы поменять существующий документ, используйте «Заменить» рядом с ним.', 'err'); }
             }
         } catch (RuntimeException $e) {
             flash($e->getMessage(), 'err');
@@ -229,7 +252,9 @@ if ($p === 'docs') {
         foreach ($docs as $d) {
             echo '<li><span class="list__main"><a href="../' . h($d) . '" target="_blank" rel="noreferrer">' . h(basename($d)) . '</a></span>'
                . '<form method="post" enctype="multipart/form-data" class="docfile">' . csrf_field() . '<input type="hidden" name="replace" value="' . h($d) . '">'
-               . '<input type="file" name="pdf" accept="application/pdf" required><button class="btn btn--line btn--small">Заменить</button></form></li>';
+               . '<input type="file" name="pdf" accept="application/pdf" required><button class="btn btn--line btn--small">Заменить</button></form>'
+               . '<form method="post" class="docfile" onsubmit="return confirm(\'Удалить документ ' . h(basename($d)) . ' с сайта? Ссылка на него пропадёт.\')">' . csrf_field()
+               . '<input type="hidden" name="delete_doc" value="' . h($d) . '"><button class="btn btn--danger btn--small">Удалить</button></form></li>';
         }
         echo '</ul></div>';
     }
