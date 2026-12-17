@@ -106,7 +106,7 @@ def upload_target(name):
         (r'РТМ-JETAs-и-ТПС\.pdf', lambda m: f'{D}common/РП-JETAs-ТПС.pdf'),
         (r'РТМ-TESD-и-TESDs\.pdf', lambda m: f'{D}common/РП-TESD-TESDs.pdf'),
         (r'Рекомендации-по-выбору-.*радиатора.*\.pdf', lambda m: f'{D}common/Рекомендации-по-выбору-радиатора.pdf'),
-        (r'Каталог-продукции-2026\.pdf', lambda m: 'assets/catalog-2026-2027.pdf'),
+        (r'Каталог-продукции-2026\.pdf', lambda m: 'assets/catalog-2027.pdf'),
         # 3D-модели: отдельные модели и старые архивы → архив серии на новом сайте
         (r'JETAs\d+-230.*\.(?:stp|zip)', lambda m: f'{D}jetas/3D-JETAs.zip'),
         (r'(TEFA|TEFD|TEFS)-?\d+\.stp', lambda m: f'{D}{m[1].lower()}/3D-{m[1]}.zip'),
@@ -206,6 +206,8 @@ with io.open(os.path.join(ROOT, '.htaccess'), 'w', encoding='utf-8', newline='\n
             f.write(f'Redirect 301 "{old}" "{DOMAIN}{quote(new, safe="/.-_")}"\n')
         elif old.rstrip('/'):
             f.write(f'Redirect 301 "{old}" "{DOMAIN}"\n')
+    # прежнее имя файла каталога → текущий каталог
+    f.write(f'Redirect 301 "/assets/catalog-2026-2027.pdf" "{DOMAIN}assets/catalog-2027.pdf"\n')
 
 with io.open(os.path.join(OUT, 'not-mapped.txt'), 'w', encoding='utf-8', newline='\n') as f:
     f.write('# Файлы старого сайта, которым на новом сайте нет замены (старые серии, каталоги прошлых лет, презентации).\n')
